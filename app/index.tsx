@@ -15,19 +15,19 @@ import {
   useRectBuffer,
   useRSXformBuffer,
 } from "@shopify/react-native-skia";
-import {
-  Gesture,
-  GestureDetector,
-  GestureStateChangeEvent,
-  LongPressGestureHandlerEventPayload,
-  TouchData,
-} from "react-native-gesture-handler";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { useDerivedValue, useSharedValue } from "react-native-reanimated";
 
-import { createFont, flattenSprites, isDescendantOf } from "@/lib/helpers";
-import * as Haptics from "expo-haptics";
+import {
+  createFont,
+  flattenSprites,
+  hitElements,
+  isDescendantOf,
+} from "@/lib/helpers";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { scheduleOnRN } from "react-native-worklets";
+
+import * as Haptics from "expo-haptics";
 
 export default function Index() {
   const pomodoroFont = createFont(96);
@@ -103,41 +103,12 @@ export default function Index() {
     );
   });
 
-  const HitElements = (
-    gesture:
-      | GestureStateChangeEvent<LongPressGestureHandlerEventPayload>
-      | TouchData,
-  ) => {
-    "worklet";
-
-    const hits: number[] = [];
-
-    derivedElements.value.forEach((el, index) => {
-      const { w, h } = el.rect;
-      const { x: tx, y: ty, scale } = el.transform;
-
-      const width = w * scale;
-      const height = h * scale;
-
-      if (
-        gesture.x >= tx &&
-        gesture.x <= tx + width &&
-        gesture.y >= ty &&
-        gesture.y <= ty + height
-      ) {
-        hits.push(index);
-      }
-    });
-
-    return hits;
-  };
-
   const vibrate = () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
 
   const longPress = Gesture.LongPress().onStart((e) => {
     "worklet";
 
-    const isHit = HitElements(e);
+    const isHit = hitElements(e, elements.value);
 
     if (isHit.length > 0) {
       const first = isHit[0];
@@ -210,7 +181,7 @@ export default function Index() {
 
       if (!touch) return;
 
-      const isHit = HitElements(touch);
+      const isHit = hitElements(touch, elements.value);
 
       if (isHit.length === 0) return;
 

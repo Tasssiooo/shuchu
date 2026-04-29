@@ -1,4 +1,10 @@
 import type { ParsedFrameData, RenderableSprite } from "@/types/atlas";
+import type {
+  GestureStateChangeEvent,
+  LongPressGestureHandlerEventPayload,
+  TouchData,
+} from "react-native-gesture-handler";
+
 import { Tiny5_400Regular } from "@expo-google-fonts/tiny5/400Regular";
 import { Skia, useTypeface } from "@shopify/react-native-skia";
 
@@ -64,4 +70,34 @@ const createFont = (size: number) => {
   return Skia.Font(typeface, size);
 };
 
-export { createFont, flattenSprites, isDescendantOf };
+const hitElements = (
+  gesture:
+    | GestureStateChangeEvent<LongPressGestureHandlerEventPayload>
+    | TouchData,
+  elements: RenderableSprite[],
+) => {
+  "worklet";
+
+  const hits: number[] = [];
+
+  elements.forEach((el, index) => {
+    const { w, h } = el.rect;
+    const { x: tx, y: ty, scale } = el.transform;
+
+    const width = w * scale;
+    const height = h * scale;
+
+    if (
+      gesture.x >= tx &&
+      gesture.x <= tx + width &&
+      gesture.y >= ty &&
+      gesture.y <= ty + height
+    ) {
+      hits.push(index);
+    }
+  });
+
+  return hits;
+};
+
+export { createFont, flattenSprites, hitElements, isDescendantOf };

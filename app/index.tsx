@@ -37,6 +37,14 @@ export default function Index() {
     }
   }, [countdown]);
 
+  const resetCountdown = useCallback(() => {
+    if (countdown) {
+      clearInterval(countdown);
+      setCountdown(null);
+      setPomodoro(25 * 60 * 1000);
+    }
+  }, [countdown]);
+
   useEffect(() => {
     if (pomodoro <= 0 && countdown) {
       clearInterval(countdown);
@@ -123,6 +131,9 @@ export default function Index() {
         case "get-premium-btn":
           scheduleOnRN(router.navigate, "/get-premium");
           break;
+        case "reset-timer-btn":
+          scheduleOnRN(resetCountdown);
+          break;
         default:
           break;
       }
@@ -204,12 +215,15 @@ export default function Index() {
       }
     });
 
-  const pomodoroText = useMemo(() => {
+  const textList: { [key: string]: string } = useMemo(() => {
     const totalSeconds = Math.floor(pomodoro / 1000);
     const minutes = Math.floor(totalSeconds / 60);
     const seconds = totalSeconds % 60;
 
-    return `${minutes.toString().padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`;
+    return {
+      countdown: `${minutes.toString().padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`,
+      logo: "Shūchū",
+    };
   }, [pomodoro]);
 
   return (
@@ -232,7 +246,7 @@ export default function Index() {
         {text.map(({ id, position, size, stroke, color }) => (
           <Text
             key={id}
-            text={id === "countdown" ? pomodoroText : "Shūchū"}
+            text={textList[id]}
             x={position.x}
             y={position.y}
             font={createFont(size)}
@@ -247,30 +261,6 @@ export default function Index() {
             />
           </Text>
         ))}
-        {/* <Text text="Shūchū" x={40} y={67} font={logo} color="#F9FAEB">
-          <Paint
-            style="stroke"
-            color="#564904"
-            strokeWidth={5}
-            strokeJoin="miter"
-            strokeMiter={10}
-          />
-        </Text>
-        <Text
-          text={pomodoroText}
-          x={90}
-          y={250}
-          font={pomodoroFont}
-          color="#F9FAEB"
-        >
-          <Paint
-            style="stroke"
-            color="#564904"
-            strokeWidth={10}
-            strokeJoin="miter"
-            strokeMiter={10}
-          />
-        </Text> */}
       </Canvas>
     </GestureDetector>
   );

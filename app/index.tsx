@@ -18,16 +18,9 @@ import {
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { useDerivedValue, useSharedValue } from "react-native-reanimated";
 
-import {
-  createFont,
-  flattenSprites,
-  hitElements,
-  isDescendantOf,
-} from "@/lib/helpers";
+import { createFont, flattenSprites, hitElements } from "@/lib/helpers";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { scheduleOnRN } from "react-native-worklets";
-
-import * as Haptics from "expo-haptics";
 
 export default function Index() {
   const pomodoroFont = createFont(96);
@@ -74,7 +67,6 @@ export default function Index() {
   const derivedElements = useDerivedValue(() => elements.value);
 
   const tappedElement = useSharedValue<string | null>(null);
-  const longPressedElement = useSharedValue<string | null>(null);
 
   const oldRectContext = useSharedValue({ x: 0, y: 0, w: 0, h: 0 });
 
@@ -102,76 +94,6 @@ export default function Index() {
       el.transform.y + (parent?.transform.y || 0),
     );
   });
-
-  const vibrate = () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-
-  const longPress = Gesture.LongPress().onStart((e) => {
-    "worklet";
-
-    const isHit = hitElements(e, elements.value);
-
-    if (isHit.length > 0) {
-      const first = isHit[0];
-
-      scheduleOnRN(vibrate);
-
-      const el = derivedElements.value[first];
-      longPressedElement.value = el.id;
-    }
-  });
-
-  const drag = Gesture.Pan()
-    .onChange((e) => {
-      "worklet";
-
-      if (longPressedElement.value === null) return;
-
-      const draggedId = longPressedElement.value;
-
-      elements.value = elements.value.map((el) => {
-        // Move the dragged element AND all its descendants
-        const shouldMove =
-          el.id === draggedId ||
-          isDescendantOf(el, draggedId, derivedElements.value);
-
-        if (shouldMove) {
-          return {
-            ...el,
-            transform: {
-              ...el.transform,
-              x: el.transform.x + e.changeX,
-              y: el.transform.y + e.changeY,
-            },
-          };
-        }
-        return el;
-      });
-    })
-    .onFinalize((e) => {
-      "worklet";
-
-      if (tappedElement.value === null) return;
-
-      const index = elements.value.findIndex(
-        (el) => el.id === tappedElement.value,
-      );
-
-      if (index !== -1) {
-        // Buttons pressed state cleanup;
-        elements.value = elements.value.map((el, i) => {
-          return i === index
-            ? {
-                ...el,
-                rect: {
-                  ...oldRectContext.value,
-                },
-              }
-            : el;
-        });
-      }
-
-      longPressedElement.value = null;
-    });
 
   const tap = Gesture.Tap()
     .onTouchesDown((e) => {
@@ -257,8 +179,6 @@ export default function Index() {
       tappedElement.value = null;
     });
 
-  const gesture = Gesture.Simultaneous(tap, longPress, drag);
-
   const pomodoroText = useMemo(() => {
     const totalSeconds = Math.floor(pomodoro / 1000);
     const minutes = Math.floor(totalSeconds / 60);
@@ -268,7 +188,7 @@ export default function Index() {
   }, [pomodoro]);
 
   return (
-    <GestureDetector gesture={gesture}>
+    <GestureDetector gesture={tap}>
       <Canvas
         style={{
           flex: 1,

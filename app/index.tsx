@@ -135,15 +135,15 @@ export default function Index() {
         h: el.rect.h,
       };
 
-      const index = elements.value.findIndex(
+      const elementIndex = elements.value.findIndex(
         (el) => el.id === tappedElement.value,
       );
 
       const gestures = el.gestures;
 
-      if (index !== -1 && gestures) {
+      if (elementIndex !== -1 && gestures) {
         elements.value = elements.value.map((el, i) => {
-          return i === index
+          return i === elementIndex
             ? {
                 ...el,
                 rect: {
@@ -159,13 +159,13 @@ export default function Index() {
 
       if (tappedElement.value === null) return;
 
-      const index = elements.value.findIndex(
+      const elementIndex = elements.value.findIndex(
         (el) => el.id === tappedElement.value,
       );
 
-      if (index !== -1) {
+      if (elementIndex !== -1) {
         elements.value = elements.value.map((el, i) => {
-          return i === index
+          return i === elementIndex
             ? {
                 ...el,
                 rect: {

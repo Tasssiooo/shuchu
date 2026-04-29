@@ -23,9 +23,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { scheduleOnRN } from "react-native-worklets";
 
 export default function Index() {
-  const pomodoroFont = createFont(96);
-  const logo = createFont(20);
-
   const atlasImage = useImage(require("@/assets/ui/ui-atlas.png"));
   const atlasData: AtlasData = require("@/assets/ui/ui-atlas.json");
 
@@ -63,7 +60,12 @@ export default function Index() {
   );
 
   const elements = useSharedValue<RenderableSprite[]>(flatSprites);
-
+  const text = Object.entries(atlasData.screens.main.text).map(
+    ([key, textData]) => ({
+      id: key,
+      ...textData,
+    }),
+  );
   const derivedElements = useDerivedValue(() => elements.value);
 
   const tappedElement = useSharedValue<string | null>(null);
@@ -177,6 +179,29 @@ export default function Index() {
       }
 
       tappedElement.value = null;
+    })
+    .onTouchesCancelled((e) => {
+      "worklet";
+
+      if (tappedElement.value === null) return;
+
+      const index = elements.value.findIndex(
+        (el) => el.id === tappedElement.value,
+      );
+
+      if (index !== -1) {
+        // Buttons pressed state cleanup;
+        elements.value = elements.value.map((el, i) => {
+          return i === index
+            ? {
+                ...el,
+                rect: {
+                  ...oldRectContext.value,
+                },
+              }
+            : el;
+        });
+      }
     });
 
   const pomodoroText = useMemo(() => {
@@ -204,7 +229,25 @@ export default function Index() {
             mipmap: MipmapMode.None,
           }}
         />
-        <Text text="Shūchū" x={40} y={67} font={logo} color="#F9FAEB">
+        {text.map(({ id, position, size, stroke, color }) => (
+          <Text
+            key={id}
+            text={id === "countdown" ? pomodoroText : "Shūchū"}
+            x={position.x}
+            y={position.y}
+            font={createFont(size)}
+            color={color}
+          >
+            <Paint
+              style="stroke"
+              color={stroke.color}
+              strokeWidth={stroke.width}
+              strokeJoin="miter"
+              strokeMiter={stroke.miter}
+            />
+          </Text>
+        ))}
+        {/* <Text text="Shūchū" x={40} y={67} font={logo} color="#F9FAEB">
           <Paint
             style="stroke"
             color="#564904"
@@ -227,7 +270,7 @@ export default function Index() {
             strokeJoin="miter"
             strokeMiter={10}
           />
-        </Text>
+        </Text> */}
       </Canvas>
     </GestureDetector>
   );

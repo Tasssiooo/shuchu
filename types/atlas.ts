@@ -6,34 +6,17 @@ type Scale = ScaleConstants | number;
 type Rotation = RotationConstants | number;
 type Translation = TranslationConstants | number;
 
-interface RenderableSprite {
-  id: string;
-  rect: { x: number; y: number; w: number; h: number };
-  transform: {
-    scale: number;
-    rotation: number;
-    x: number;
-    y: number;
-  };
-  gestures?: {
-    hover: { x: number; y: number; w: number; h: number };
-    pressed: { x: number; y: number; w: number; h: number };
-  };
+interface RenderableSprite extends ParsedFrameData {
   parentId?: string;
 }
 
-interface ParsedFrameData {
+interface ParsedFrameData extends FrameData {
   id: string;
-  rect: { x: number; y: number; w: number; h: number };
   transform: {
     scale: number;
     rotation: number;
     x: number;
     y: number;
-  };
-  gestures?: {
-    hover: { x: number; y: number; w: number; h: number };
-    pressed: { x: number; y: number; w: number; h: number };
   };
   children?: { [key: string]: ParsedFrameData };
 }
@@ -57,8 +40,24 @@ interface Frame {
   [key: string]: FrameData;
 }
 
+interface TextData {
+  position: { x: number; y: number };
+  color: string;
+  size: number;
+  stroke: {
+    color: string;
+    width: number;
+    miter: number;
+  };
+}
+
+interface Text {
+  [key: string]: TextData;
+}
+
 interface Frames {
   frames: Frame;
+  text: Text;
 }
 
 interface AtlasData {

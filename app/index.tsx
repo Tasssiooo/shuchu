@@ -19,37 +19,37 @@ import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { useDerivedValue, useSharedValue } from "react-native-reanimated";
 
 import { createFont, flattenSprites, hitElements } from "@/lib/helpers";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { scheduleOnRN } from "react-native-worklets";
 
 export default function Index() {
   const atlasImage = useImage(require("@/assets/ui/ui-atlas.png"));
   const atlasData: AtlasData = require("@/assets/ui/ui-atlas.json");
 
-  const [pomodoro, setPomodoro] = useState(25 * 60 * 1000);
+  const [time, setTime] = useState(25 * 60 * 1000);
   const [countdown, setCountdown] = useState<number | null>(null);
 
-  const startCountdown = useCallback(() => {
+  const startCountdown = () => {
+    //start ou pause
     if (!countdown) {
-      setCountdown(
-        setInterval(() => setPomodoro((prev) => prev - 120000), 1000),
-      );
-    }
-  }, [countdown]);
-
-  const resetCountdown = useCallback(() => {
-    if (countdown) {
+      setCountdown(setInterval(() => setTime((prev) => prev - 120000), 1000));
+    } else {
       clearInterval(countdown);
       setCountdown(null);
-      setPomodoro(25 * 60 * 1000);
     }
-  }, [countdown]);
+  };
+
+  const resetCountdown = () => {
+    if (countdown) clearInterval(countdown);
+    setCountdown(null);
+    setTime(25 * 60 * 1000);
+  };
 
   useEffect(() => {
-    if (pomodoro <= 0 && countdown) {
-      clearInterval(countdown);
+    if (time <= 0) {
+      resetCountdown();
     }
-  }, [pomodoro, countdown]);
+  }, [time]);
 
   const frameDataParser = new FrameDataParser();
 
@@ -216,15 +216,16 @@ export default function Index() {
     });
 
   const textList: { [key: string]: string } = useMemo(() => {
-    const totalSeconds = Math.floor(pomodoro / 1000);
+    const totalSeconds = Math.floor(time / 1000);
     const minutes = Math.floor(totalSeconds / 60);
     const seconds = totalSeconds % 60;
 
     return {
       countdown: `${minutes.toString().padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`,
       logo: "Shūchū",
+      startCountdown: countdown ? "Pause" : "Start",
     };
-  }, [pomodoro]);
+  }, [time, countdown]);
 
   return (
     <GestureDetector gesture={tap}>
